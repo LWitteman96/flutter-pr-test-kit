@@ -86,6 +86,8 @@ See [`plugin/skills/init/templates/test_env.yaml`](../../plugin/skills/init/temp
 | `devices.ios_simulator_type` | `newest iPhone Pro` | Or an exact simctl type name |
 | `devices.android_emulator` | none | `avd`, `port` (5570), `device` (`pixel_9a`, only used to create the AVD) |
 | `devices.open_simulator_app` | `true` | Open Simulator / Device Hub after booting |
+| `devices.shut_down_other_simulators` | `false` | Also shut down booted simulators that aren't in `ios_simulators` (by hand or another project's). Off, a setup only shuts down its own unused fixed simulators |
+| `locks.heavy_path` | `<state dir>/heavy.lock` | The heavy-job lock folder (absolute, `~/…`, or relative to the checkout). Point several projects at one path so their builds take turns |
 | `limits.simulators` / `emulators` / `virtual_devices` | all simulators / 1 / 3 | What one setup may boot |
 | `playbook` | `docs/testing/tests-playbook.md` | Read by the pr-test-run skill; the CLI ignores it |
 
@@ -119,7 +121,9 @@ Exit code 0 means done; 1 means it failed, with the reason on stderr after `✖`
 ## Two locks
 
 - **Environment owner** (`<state dir>/owner.json`): the backend and the devices belong to one test at a time. The setup takes it and keeps it after it exits; `--stop` frees it. It goes stale when the owning Claude Code session ends, or after 6 hours when taken from a plain terminal.
-- **Heavy job** (`<state dir>/heavy.lock`): one build, test suite or simulator setup at a time, so parallel agents don't swamp the machine. Only held while the command runs.
+- **Heavy job** (`<state dir>/heavy.lock`, or `locks.heavy_path`): one build, test suite or simulator setup at a time, so parallel agents don't swamp the machine. Only held while the command runs. It is a folder holding `pid` and `what` files, created with `mkdir` (atomic); a holder whose process is gone is stale and taken over. Any tool that follows the same protocol can share it.
+
+`--stop` only shuts down the simulators its own last setup booted (listed in `<state dir>/simulators`) and its own emulator, never another project's.
 
 ## Output
 

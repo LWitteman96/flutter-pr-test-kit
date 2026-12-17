@@ -74,6 +74,12 @@ devices:
     port: 5570
     device: pixel_9a               # avdmanager -d, only used to create the AVD
   # open_simulator_app: true
+  # shut_down_other_simulators: false   # true: also shut down simulators not listed above
+
+# The heavy-job lock (one build or setup at a time). Point several projects on
+# one machine at the same folder so they take turns.
+# locks:
+#   heavy_path: ~/.cache/test_env/heavy.lock
 
 # What one setup may boot at once.
 limits:
