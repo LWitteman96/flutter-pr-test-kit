@@ -1,0 +1,85 @@
+# test_env.yaml: the project config for the test_env CLI.
+# Lives at the repo root. `test_env <pr>` reads the PR's "## Test setup" YAML
+# block and takes everything project-specific from this file.
+# This example uses a local Supabase; replace the commands for another backend.
+# Check it with: test_env --check-config
+
+repo: OWNER/my_app             # GitHub owner/name; leave out to let gh use the checkout's remote
+
+# Where a PR's worktree goes, relative to this checkout. {branch} is the
+# branch name with / replaced by _.
+worktree:
+  path: ../my_app-worktrees/{branch}
+  create: git worktree add {path} {branch}
+
+# Logs, screenshots and locks. Leave out to use <git common dir>/test_env,
+# which every worktree of the repo shares.
+# state_dir: .tmp/test_env
+
+# Backends a setup block can name (`backend: local`); the first is the default.
+# Commands are shell commands, run in the PR's worktree.
+backends:
+  local:
+    flavor: dev                    # --flavor and {flavor} below; leave out if the app has no flavors
+    api_url: http://127.0.0.1:54321
+    health_url: http://127.0.0.1:54321/rest/v1/   # any status below 500 counts as up
+    status: supabase status        # non-zero exit = not running, then `start` runs
+    start: supabase start
+    stop: supabase stop
+    restart_if_status_matches: 'Stopped services:.*(kong|storage|auth|rest)'
+    reset: supabase db reset       # migrations + supabase/seed.sql
+    # after_reset:
+    #   - scripts/seed_storage.sh  # e.g. upload the seed's pictures
+    apply_scenario: >-
+      docker exec -i supabase_db_$(sed -n 's/^project_id *= *"\(.*\)"/\1/p' supabase/config.toml)
+      psql -U postgres -v ON_ERROR_STOP=1 -q < {file}
+    scenarios_dir: supabase/seeds/scenarios   # <name>.sql: lowercase letters, digits and _
+    # set_flag: >-
+    #   docker exec -i supabase_db_my_app psql -U postgres -q
+    #   -c "update public.feature_flags set enabled = {value} where key = '{key}'"
+    required_files: [supabase/seed.sql]       # --check fails when the PR's branch lacks one
+    # adb_reverse defaults to the api_url port, so Android devices reach it on 127.0.0.1.
+    # dart_defines are passed to every build. {host} is 127.0.0.1, or this Mac's
+    # LAN address on a physical iPhone; {api_url} is the api_url above.
+    # dart_defines:
+    #   API_HOST: '{host}'
+  staging:
+    flavor: stg
+    login: false                   # no seeded sign-in on a shared backend
+
+app:
+  entry_point: lib/main_{flavor}.dart        # lib/main.dart without flavors
+  ios_bundle_id: com.example.my_app.{flavor} # needed for the shared simulator build and install: fresh
+  android_package: com.example.my_app.{flavor}
+
+# Seeded sign-in (see dev_login.dart). Phones get --dart-define=<define>=<account>.
+# Simulators share one build and get the account in <app container>/tmp/<file>.
+login:
+  define: DEV_LOGIN
+  file: dev_login                  # `none`: one flutter run build per simulator instead
+
+# Seeded accounts: name → what the summary shows. --check rejects other logins.
+accounts:
+  alice: alice@example.test
+  bob: bob@example.test
+  moderator: moderator@example.test
+  admin: admin@example.test
+
+# Fixed devices, reused by every setup (created when missing).
+devices:
+  ios_simulators: [My App A, My App B, My App C]   # block simulators map to these in order
+  ios_simulator_type: newest iPhone Pro            # or an exact type, e.g. "iPhone 17 Pro"
+  android_emulator:
+    avd: my_app_android
+    port: 5570
+    device: pixel_9a               # avdmanager -d, only used to create the AVD
+  # open_simulator_app: true
+
+# What one setup may boot at once.
+limits:
+  simulators: 3
+  emulators: 1
+  virtual_devices: 3
+
+# The Tests playbook the pr-test-run skill reads first and updates last.
+playbook: docs/testing/tests-playbook.md
