@@ -1,0 +1,17 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "flutter-pr-test-kit",
+  "description": "One command to set up the manual test of a Flutter pull request, and agents that run the test for you.",
+  "owner": {
+    "name": "Luuk Witteman",
+    "url": "https://github.com/LWitteman96"
+  },
+  "plugins": [
+    {
+      "name": "pr-test-kit",
+      "description": "Skills to set up and run the test of a Flutter PR with the test_env CLI, plus an init skill that adds the config, PR template and tests playbook to your project.",
+      "source": "./plugin",
+      "category": "development"
+    }
+  ]
+}

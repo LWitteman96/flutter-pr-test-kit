@@ -1,0 +1,13 @@
+{
+  "name": "pr-test-kit",
+  "version": "0.1.0",
+  "description": "Set up and run the manual test of a Flutter pull request: a fixed dataset, a setup block on every PR, one command, and a tests playbook your agents keep up themselves.",
+  "author": {
+    "name": "Luuk Witteman",
+    "url": "https://github.com/LWitteman96"
+  },
+  "homepage": "https://github.com/LWitteman96/flutter-pr-test-kit",
+  "repository": "https://github.com/LWitteman96/flutter-pr-test-kit",
+  "license": "MIT",
+  "keywords": ["flutter", "testing", "pull-requests", "simulators", "mobile-mcp"]
+}

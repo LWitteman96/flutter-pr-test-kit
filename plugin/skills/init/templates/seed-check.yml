@@ -1,0 +1,23 @@
+# Fails a PR when the seed no longer fits the schema: applies every migration,
+# then the seed, on an empty database. Example for Supabase; replace the setup
+# and run steps with your backend's reset command.
+name: Seed check
+
+on:
+  pull_request:
+
+jobs:
+  seed:
+    name: Migrations + seed
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      # Starts only Postgres, applies supabase/migrations/* and then
+      # supabase/seed.sql, and fails on the first SQL error.
+      - name: Apply migrations and the seed
+        run: supabase db start
