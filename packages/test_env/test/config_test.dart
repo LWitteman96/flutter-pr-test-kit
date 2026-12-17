@@ -1,7 +1,8 @@
 import 'dart:io';
 
 import 'package:test/test.dart';
-import 'package:test_env/src/cli.dart' show pickSimulatorType;
+import 'package:test_env/src/cli.dart'
+    show pickSimulatorType, simulatorsToShutDown;
 import 'package:test_env/src/config.dart';
 
 void main() {
@@ -79,6 +80,24 @@ app:
       );
     });
 
+    test('reads the simulator shutdown switch and the shared heavy lock', () {
+      final defaults = parseConfig('backends: {a: {}}\n');
+      expect(defaults.shutDownOtherSimulators, isFalse);
+      expect(defaults.heavyLockPath, isNull);
+
+      final shared = parseConfig(
+        'backends: {a: {}}\n'
+        'devices: {shut_down_other_simulators: true}\n'
+        'locks: {heavy_path: ~/.heavy.lock}\n',
+      );
+      expect(shared.shutDownOtherSimulators, isTrue);
+      expect(shared.heavyLockPath, '~/.heavy.lock');
+      expect(
+        () => parseConfig('backends: {a: {}}\nlocks: {owner: x}\n'),
+        throwsFormatException,
+      );
+    });
+
     test('turns the shared simulator build off with file: none', () {
       expect(
         parseConfig('backends: {a: {}}\nlogin: {file: none}\n').loginFile,
@@ -141,6 +160,49 @@ backends:
           reason: yaml,
         );
       }
+    });
+  });
+
+  group('simulatorsToShutDown', () {
+    Map<String, dynamic> device(String name, String state) => {
+      'udid': 'id-$name',
+      'name': name,
+      'state': state,
+    };
+    final list = {
+      'devices': {
+        'runtime-a': [
+          device('Mine A', 'Booted'),
+          device('Mine B', 'Booted'),
+          device('Mine C', 'Shutdown'),
+        ],
+        'runtime-b': [
+          device('Other Project A', 'Booted'),
+          device('By hand', 'Booted'),
+        ],
+      },
+    };
+    const own = {'Mine A', 'Mine B', 'Mine C'};
+    List<String> names(Iterable<({String udid, String name})> devices) => [
+      for (final d in devices) d.name,
+    ];
+
+    test("shuts down only this project's unused simulators by default", () {
+      expect(
+        names(
+          simulatorsToShutDown(list, keep: {'id-Mine A'}, own: own, all: false),
+        ),
+        ['Mine B'],
+      );
+    });
+
+    test('shuts down every other booted simulator when asked', () {
+      expect(
+        names(
+          simulatorsToShutDown(list, keep: {'id-Mine A'}, own: own, all: true),
+        ),
+        ['Mine B', 'Other Project A', 'By hand'],
+      );
     });
   });
 

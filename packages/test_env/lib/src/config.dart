@@ -97,6 +97,8 @@ class TestEnvConfig {
     required this.simulatorType,
     this.emulator,
     this.openSimulatorApp = true,
+    this.shutDownOtherSimulators = false,
+    this.heavyLockPath,
     required this.maxSimulators,
     required this.maxEmulators,
     required this.maxVirtualDevices,
@@ -146,6 +148,15 @@ class TestEnvConfig {
   final String simulatorType;
   final AndroidEmulatorConfig? emulator;
   final bool openSimulatorApp;
+
+  /// Whether a setup also shuts down booted simulators that aren't in
+  /// [simulators] (by hand, or another project's). Off by default: they may
+  /// be another project's test.
+  final bool shutDownOtherSimulators;
+
+  /// The heavy-job lock folder, to share one lock between projects on one
+  /// machine. Null: `<state dir>/heavy.lock`.
+  final String? heavyLockPath;
   final int maxSimulators;
   final int maxEmulators;
   final int maxVirtualDevices;
@@ -178,7 +189,7 @@ TestEnvConfig parseConfig(String text) {
   final root = _Map(document, 'test_env.yaml');
   root.only(const [
     'repo', 'worktree', 'state_dir', 'default_backend', 'backends', 'app', //
-    'login', 'accounts', 'devices', 'limits', 'playbook',
+    'login', 'accounts', 'devices', 'limits', 'playbook', 'locks',
   ]);
 
   final worktree = root.map('worktree');
@@ -220,7 +231,7 @@ TestEnvConfig parseConfig(String text) {
   final devices = root.map('devices');
   devices?.only(const [
     'ios_simulators', 'ios_simulator_type', 'android_emulator',
-    'open_simulator_app', //
+    'open_simulator_app', 'shut_down_other_simulators', //
   ]);
   final simulators = devices?.strings('ios_simulators') ?? const ['Test A'];
   if (simulators.toSet().length != simulators.length) {
@@ -236,6 +247,8 @@ TestEnvConfig parseConfig(String text) {
           device: emulatorNode.string('device') ?? 'pixel_9a',
         );
 
+  final locks = root.map('locks');
+  locks?.only(const ['heavy_path']);
   final limits = root.map('limits');
   limits?.only(const ['simulators', 'emulators', 'virtual_devices']);
   final maxSimulators = limits?.integer('simulators') ?? simulators.length;
@@ -270,6 +283,9 @@ TestEnvConfig parseConfig(String text) {
     simulatorType: devices?.string('ios_simulator_type') ?? newestIphonePro,
     emulator: emulator,
     openSimulatorApp: devices?.boolean('open_simulator_app') ?? true,
+    shutDownOtherSimulators:
+        devices?.boolean('shut_down_other_simulators') ?? false,
+    heavyLockPath: locks?.string('heavy_path'),
     maxSimulators: maxSimulators,
     maxEmulators: emulator == null ? 0 : limits?.integer('emulators') ?? 1,
     maxVirtualDevices: limits?.integer('virtual_devices') ?? 3,

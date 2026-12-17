@@ -172,7 +172,7 @@ Future<int> _withHeavyLockCommand(List<String> args) async {
   }
   if (args.firstOrNull == '--') args = args.skip(1).toList();
   if (args.isEmpty) _fail(_usage);
-  final lock = Directory(p.join(_stateDir, 'heavy.lock'));
+  final lock = _heavyLock();
   try {
     return await withHeavyLock(
       lock,
@@ -317,7 +317,9 @@ Future<void> _setUp(
   await _heavy('test_env $pr (setup)', () async {
     await _stopBuilds(quiet: true);
     // Every booted simulator costs CPU and memory (six once took ~720% CPU
-    // and ~21 GB): keep only the fixed ones this setup uses.
+    // and ~21 GB): shut down this project's fixed simulators the setup
+    // doesn't use (any other booted one with shut_down_other_simulators).
+    // Other projects' simulators may be mid-test.
     final simulatorNames = {
       for (final (index, device) in simulators.indexed)
         device: _config.simulators[index],
@@ -408,12 +410,7 @@ Future<void> _setUp(
 /// setup at a time on the machine.
 Future<void> _heavy(String what, Future<void> Function() job) async {
   try {
-    await withHeavyLock(
-      Directory(p.join(_stateDir, 'heavy.lock')),
-      what,
-      job,
-      log: _info,
-    );
+    await withHeavyLock(_heavyLock(), what, job, log: _info);
   } on StateError catch (error) {
     _fail(error.message);
   }
@@ -820,23 +817,40 @@ Future<void> _shutDownEmulator({bool quiet = false}) async {
   if (!quiet) _info('Shut down ${_config.emulator!.avd}');
 }
 
-/// Shuts down every booted simulator except [keep], also ones started by hand
-/// or by other tools.
+/// Shuts down the booted simulators [simulatorsToShutDown] picks.
 Future<void> _shutDownOtherSimulators(Set<String> keep) async {
   final list =
       jsonDecode(await _out('xcrun', ['simctl', 'list', '-j', 'devices']))
           as Map<String, dynamic>;
-  for (final devices in (list['devices'] as Map<String, dynamic>).values) {
-    for (final device
-        in (devices as List<dynamic>).cast<Map<String, dynamic>>()) {
-      if (device['state'] != 'Booted' || keep.contains(device['udid'])) {
-        continue;
-      }
-      _info('Shutting down simulator ${device['name']} (not in this setup)');
-      await _out('xcrun', ['simctl', 'shutdown', device['udid'] as String]);
-    }
+  for (final device in simulatorsToShutDown(
+    list,
+    keep: keep,
+    own: _config.simulators.toSet(),
+    all: _config.shutDownOtherSimulators,
+  )) {
+    _info('Shutting down simulator ${device.name} (not in this setup)');
+    await _out('xcrun', ['simctl', 'shutdown', device.udid]);
   }
 }
+
+/// The booted simulators in simctl's device [list] that a setup shuts down:
+/// those named in [own] (devices.ios_simulators) whose UDID isn't in [keep],
+/// or with [all] every booted one not in [keep], also ones started by hand or
+/// by another project's setup.
+List<({String udid, String name})> simulatorsToShutDown(
+  Map<String, dynamic> list, {
+  required Set<String> keep,
+  required Set<String> own,
+  required bool all,
+}) => [
+  for (final devices in (list['devices'] as Map<String, dynamic>).values)
+    for (final device
+        in (devices as List<dynamic>).cast<Map<String, dynamic>>())
+      if (device['state'] == 'Booted' &&
+          !keep.contains(device['udid']) &&
+          (all || own.contains(device['name'])))
+        (udid: device['udid'] as String, name: device['name'] as String),
+];
 
 /// The UDID of the simulator called [name], created on the newest iOS runtime
 /// with devices.ios_simulator_type when it doesn't exist yet.
@@ -1371,10 +1385,7 @@ TestEnvConfig _loadConfig() {
 Future<String> _resolveStateDir() async {
   final configured = _config.stateDir;
   if (configured != null) {
-    final expanded = configured.startsWith('~/')
-        ? p.join(Platform.environment['HOME']!, configured.substring(2))
-        : configured;
-    return p.normalize(p.join(_project, expanded));
+    return p.normalize(p.join(_project, _expandHome(configured)));
   }
   final common = (await _out('git', [
     '-C', _project, 'rev-parse', '--path-format=absolute', //
@@ -1382,6 +1393,22 @@ Future<String> _resolveStateDir() async {
   ])).trim();
   return p.join(common, 'test_env');
 }
+
+/// locks.heavy_path (absolute, `~/…`, or relative to the checkout), so
+/// projects on one machine can share one heavy-job lock; else
+/// `<state dir>/heavy.lock`.
+Directory _heavyLock() {
+  final configured = _config.heavyLockPath;
+  return Directory(
+    configured == null
+        ? p.join(_stateDir, 'heavy.lock')
+        : p.normalize(p.join(_project, _expandHome(configured))),
+  );
+}
+
+String _expandHome(String path) => path.startsWith('~/')
+    ? p.join(Platform.environment['HOME']!, path.substring(2))
+    : path;
 
 bool _existsOnBranch(String branch, String path) =>
     Process.runSync('git', [
