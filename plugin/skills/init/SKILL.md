@@ -30,7 +30,7 @@ If something can't be found, ask the user rather than guess.
 | `seed-check.yml` | `.github/workflows/seed-check.yml`, or merged into the existing CI workflow | The backend's start and reset commands |
 | `example_scenario.sql` | `<scenarios_dir>/example_scenario.sql` | Rewrite against the real schema, or leave it out |
 
-Add the `state_dir` from `test_env.yaml` (default `.tmp/`) to `.gitignore`.
+The CLI keeps its state in `.git/test_env/` by default, so nothing needs to go in `.gitignore`. Only if you set `state_dir:` to a folder inside the repo, add it.
 
 ## 3. Check it
 

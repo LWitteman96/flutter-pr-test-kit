@@ -4,3 +4,4 @@ pubspec.lock
 build/
 .tmp/
 .DS_Store
+!packages/test_env/pubspec.lock
