@@ -63,7 +63,7 @@ Where the kit stands, for whoever works on it next. Last updated 26 Dec 2026.
 
 ## Next steps
 
-1. Let an agent run a sample PR's test plan with the `pr-test-run` skill. It needs mobile-mcp in that session.
+1. Let an agent run a sample PR's test plan with the `pr-test-run` skill. The plugin brings mobile-mcp (`plugin/.mcp.json`); restart the session after installing it.
 2. Install the plugin with `/plugin marketplace add LWitteman96/flutter-pr-test-kit` and run `/pr-test-kit:init` on a fresh project, instead of applying the templates by hand.
 3. Write a sample PR that uses the Android emulator and a `set_flag`, to run the paths above.
 4. Write unit tests for the setup flow.
