@@ -7,7 +7,9 @@
 //
 // Call `devLoginAccount()` and `signInAsSeededAccount()` from the debug or dev
 // entry point ONLY (for example lib/main_dev.dart), never from a release or
-// production entry point. Add a test that proves release builds can't reach it.
+// production entry point. Add a test that proves release builds can't reach it:
+// kDebugMode is always true in tests, so pass `debug: false` and a fake
+// `signIn`, and expect no sign-in.
 //
 // Adapt `_signIn` to your auth client, and `seededAccounts` to your seed.
 
@@ -32,9 +34,13 @@ const seededPassword = 'password123';
 /// The account to sign in as, or '' for none. The define wins; otherwise the
 /// `dev_login` file is read once and deleted, so a later normal launch starts
 /// the way the user left it.
-String devLoginAccount() {
-  if (!kDebugMode) return '';
-  if (_devLoginDefine.isNotEmpty || kIsWeb) return _devLoginDefine;
+/// [debug] and [define] exist for tests only.
+String devLoginAccount({
+  bool debug = kDebugMode,
+  String define = _devLoginDefine,
+}) {
+  if (!debug) return '';
+  if (define.isNotEmpty || kIsWeb) return define;
   final file = File('${Directory.systemTemp.path}/dev_login');
   try {
     if (!file.existsSync()) return '';
@@ -47,9 +53,13 @@ String devLoginAccount() {
 }
 
 /// Signs in as [name]. Never throws: on failure the app starts signed out, as
-/// it would without DEV_LOGIN.
-Future<void> signInAsSeededAccount(String name) async {
-  if (!kDebugMode || name.isEmpty) return;
+/// it would without DEV_LOGIN. [debug] and [signIn] exist for tests only.
+Future<void> signInAsSeededAccount(
+  String name, {
+  bool debug = kDebugMode,
+  Future<void> Function(String email, String password) signIn = _signIn,
+}) async {
+  if (!debug || name.isEmpty) return;
   final email = seededAccounts[name];
   if (email == null) {
     debugPrint('DEV_LOGIN=$name is not a seeded account '
@@ -57,7 +67,7 @@ Future<void> signInAsSeededAccount(String name) async {
     return;
   }
   try {
-    await _signIn(email, seededPassword);
+    await signIn(email, seededPassword);
     debugPrint('DEV_LOGIN: signed in as $name');
   } catch (error) {
     debugPrint('DEV_LOGIN: could not sign in as $name. Is the local backend '

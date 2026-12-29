@@ -11,7 +11,7 @@ The templates are in this skill's `templates/` folder. You copy them into the pr
 
 Find out, from the repo itself:
 - **Flavors and entry points:** `lib/main_*.dart`, the iOS schemes, the Android `productFlavors`. Note the debug or dev flavor and its bundle id or application id.
-- **Backend:** for example `supabase/config.toml`, a `docker-compose.yml`, or a Firebase emulator config. You need a command that starts it, one that reports whether it runs, one that resets its database to migrations plus seed, and one that runs a SQL (or other) file against it.
+- **Backend:** for example `supabase/config.toml`, a `docker-compose.yml`, or a Firebase emulator config. You need a command that starts it, one that reports whether it runs, one that resets its database to migrations plus seed, and one that runs a SQL (or other) file against it. Check that its ports are free (`lsof -nP -iTCP:<port> -sTCP:LISTEN`): another project's local Supabase often holds the default 543xx ports. If so, move this project's ports in its config (for Supabase, every port in `supabase/config.toml`) and use the new API port in `api_url` and `health_url`.
 - **Seed:** an existing seed file and the test accounts in it.
 - **How the app signs in**, so the sign-in hook calls the right thing.
 - **GitHub repo slug:** `gh repo view --json nameWithOwner`.
@@ -29,6 +29,10 @@ If something can't be found, ask the user rather than guess.
 | `dev_login.dart` | next to the app's auth code, for example `lib/app/auth/dev_login.dart` | The sign-in call and the account list. Wire it into the debug or dev entry point only |
 | `seed-check.yml` | `.github/workflows/seed-check.yml`, or merged into the existing CI workflow | The backend's start and reset commands |
 | `example_scenario.sql` | `<scenarios_dir>/example_scenario.sql` | Rewrite against the real schema, or leave it out |
+
+A local backend on `http://127.0.0.1` needs plain HTTP allowed in debug builds:
+- **iOS:** `NSAppTransportSecurity` → `NSAllowsLocalNetworking` = `true` in `ios/Runner/Info.plist`.
+- **Android:** `android:usesCleartextTraffic="true"` on `<application>` in `android/app/src/debug/AndroidManifest.xml`, so release builds stay HTTPS-only.
 
 The CLI keeps its state in `.git/test_env/` by default, so nothing needs to go in `.gitignore`. Only if you set `state_dir:` to a folder inside the repo, add it.
 
