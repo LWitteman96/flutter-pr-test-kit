@@ -27,7 +27,7 @@ dart pub global activate --source git https://github.com/LWitteman96/flutter-pr-
 /plugin install pr-test-kit@flutter-pr-test-kit
 ```
 
-The plugin brings [mobile-mcp](https://github.com/mobile-next/mobile-mcp) with it (pinned in `plugin/.mcp.json`), which the test agent uses to drive simulators and phones. It needs Node.js for `npx`. Restart Claude Code after installing so the server starts.
+The plugin brings [mobile-mcp](https://github.com/mobile-next/mobile-mcp) with it (the latest version, started through `npx`), which the test agent uses to drive simulators and phones. It needs Node.js for `npx`. Restart Claude Code after installing so the server starts.
 
 **3. Add it to your project**: in Claude Code, run `/pr-test-kit:init`. It looks at your project and writes:
 
