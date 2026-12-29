@@ -29,6 +29,7 @@ If something can't be found, ask the user rather than guess.
 | `dev_login.dart` | next to the app's auth code, for example `lib/app/auth/dev_login.dart` | The sign-in call and the account list. Wire it into the debug or dev entry point only |
 | `seed-check.yml` | `.github/workflows/seed-check.yml`, or merged into the existing CI workflow | The backend's start and reset commands |
 | `example_scenario.sql` | `<scenarios_dir>/example_scenario.sql` | Rewrite against the real schema, or leave it out |
+| `claude-settings.json` | `.claude/settings.json`, committed | Nothing. Merge its two keys into an existing file. Everyone who opens the repo, and every worktree, is then asked to install the plugin, so test agents get mobile-mcp. A project-scope `/plugin install` doesn't do this: it writes to the folder Claude Code was started in, which in a bare repo with worktrees isn't a checkout |
 
 The CLI keeps its state in `.git/test_env/` by default, so nothing needs to go in `.gitignore`. Only if you set `state_dir:` to a folder inside the repo, add it.
 
@@ -48,5 +49,5 @@ End with this list, ticked where you already did it:
 - [ ] **CI fails when the seed no longer fits the schema** (the `seed-check.yml` job).
 - [ ] **The sign-in hook** is wired into debug builds only, with a test that proves release builds can't sign in this way.
 - [ ] **Accessibility labels on the controls**, so agents can find them by name. They help screen-reader users too.
-- [ ] **mobile-mcp connected**: Node.js is installed (the plugin runs it with `npx`), Claude Code was restarted after installing the plugin, and `/mcp` lists mobile-mcp as connected. For Android, `adb` is on the PATH.
+- [ ] **mobile-mcp connected**: `.claude/settings.json` is committed, Node.js is installed (the plugin runs it with `npx`), Claude Code was restarted after installing the plugin, and `/mcp` lists mobile-mcp as connected. For Android, `adb` is on the PATH.
 - [ ] **A setup block on every PR.** Tell the agents that open PRs to fill it in from the template, and run `test_env <pr> --check` in review.

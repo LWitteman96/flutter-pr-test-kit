@@ -29,6 +29,8 @@ dart pub global activate --source git https://github.com/LWitteman96/flutter-pr-
 
 The plugin brings [mobile-mcp](https://github.com/mobile-next/mobile-mcp) with it (the latest version, started through `npx`), which the test agent uses to drive simulators and phones. It needs Node.js for `npx`. Restart Claude Code after installing so the server starts.
 
+`/pr-test-kit:init` also commits a `.claude/settings.json` that names the marketplace and enables the plugin. Everyone who opens the repo, and every worktree, is then asked to install it, so you only run the two commands above once.
+
 **3. Add it to your project**: in Claude Code, run `/pr-test-kit:init`. It looks at your project and writes:
 
 | File | What it's for |
@@ -38,6 +40,7 @@ The plugin brings [mobile-mcp](https://github.com/mobile-next/mobile-mcp) with i
 | `docs/testing/tests-playbook.md` | The starter tests playbook |
 | `lib/.../dev_login.dart` | Debug-only sign-in as a seeded account |
 | `.github/workflows/seed-check.yml` | CI that applies migrations plus the seed |
+| `.claude/settings.json` | Enables the plugin for everyone who opens the repo, and every worktree |
 
 No Claude Code? Copy the files from [`plugin/skills/init/templates/`](plugin/skills/init/templates/) and fill them in by hand.
 
