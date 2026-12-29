@@ -25,7 +25,9 @@ Read the project's **tests playbook** (the path is in `test_env.yaml` under `pla
 
 ## Driving devices with mobile-mcp
 
-[mobile-mcp](https://github.com/mobile-next/mobile-mcp) drives iOS simulators, Android emulators and phones with the same tools: list the elements on screen, tap an element, swipe, type. Pass the simulator id, emulator name or phone serial. A real iPhone needs its helper app installed first.
+[mobile-mcp](https://github.com/mobile-next/mobile-mcp) drives iOS simulators, Android emulators and phones with the same tools. The plugin brings it. Use its tools by their own names: `mobile_list_available_devices` for the device ids, `mobile_list_elements_on_screen` to read the screen, `mobile_click_on_screen_at_coordinates` with an element ref to tap, `mobile_type_keys` to type, `mobile_swipe_on_screen`, `mobile_save_screenshot`, and `mobile_batch_commands` for a known sequence. Pass the simulator id, emulator name or phone serial to every call. A real iPhone needs its helper app installed first.
+
+If two mobile-mcp servers are connected, use either, not both on the same device.
 
 - Find controls by their accessibility label, not by coordinates. If a control has no label, report it as a finding: it's also a problem for screen-reader users.
 - After every action that matters, take a screenshot and look at it. Element lists can include screens that aren't visible.

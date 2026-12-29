@@ -48,4 +48,5 @@ End with this list, ticked where you already did it:
 - [ ] **CI fails when the seed no longer fits the schema** (the `seed-check.yml` job).
 - [ ] **The sign-in hook** is wired into debug builds only, with a test that proves release builds can't sign in this way.
 - [ ] **Accessibility labels on the controls**, so agents can find them by name. They help screen-reader users too.
+- [ ] **mobile-mcp connected**: Node.js is installed (the plugin runs it with `npx`), Claude Code was restarted after installing the plugin, and `/mcp` lists mobile-mcp as connected. For Android, `adb` is on the PATH.
 - [ ] **A setup block on every PR.** Tell the agents that open PRs to fill it in from the template, and run `test_env <pr> --check` in review.
