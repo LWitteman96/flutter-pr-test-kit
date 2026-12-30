@@ -22,10 +22,11 @@ dart pub global activate --source git https://github.com/LWitteman96/flutter-pr-
 
 **2. The Claude Code plugin** (optional, but it's what lets agents set up and run tests)
 
+```sh
+claude plugin install pr-test-kit --marketplace LWitteman96/flutter-pr-test-kit --scope user
 ```
-/plugin marketplace add LWitteman96/flutter-pr-test-kit
-/plugin install pr-test-kit@flutter-pr-test-kit
-```
+
+Install it at user scope, once per machine. A project-scope install only reaches the folder it was installed in, so in a bare repo with worktrees the worktrees (including the ones `test_env` creates) wouldn't get it. Committing the plugin to the repo's `.claude/settings.json` doesn't install it for others either: Claude Code doesn't prompt for it.
 
 The plugin brings [mobile-mcp](https://github.com/mobile-next/mobile-mcp) with it (the latest version, started through `npx`), which the test agent uses to drive simulators and phones. It needs Node.js for `npx`. Restart Claude Code after installing so the server starts.
 
