@@ -1,6 +1,6 @@
 # Status and pick-up notes
 
-Where the kit stands, for whoever works on it next. Last updated 26 Dec 2026.
+Where the kit stands, for whoever works on it next. Last updated 30 Dec 2026.
 
 ## What exists
 
@@ -11,6 +11,10 @@ Where the kit stands, for whoever works on it next. Last updated 26 Dec 2026.
   - reset the database with the seed and a scenario;
   - started two simulators, each signed in as a different seeded account;
   - saved a screenshot of each.
+- **Agent test runs on the sample app.** A test agent ran the same PR's test plan with `pr-test-run`, driving the devices with mobile-mcp. All 6 steps passed, checked on screen and in the database, and it posted the findings comment and added the `AI Tested` label. It ran twice:
+  - on two iOS simulators, one per account;
+  - on the Android emulator. The only change was the PR's setup block: device A became `kind: android-emulator`, and `android:` went from `not_needed` to `recommended`. `test_env` created the AVD (Android 17, arm64), set up `adb reverse` to the local backend, uninstalled the app and installed a debug build signed in through `--dart-define`. mobile-mcp used the same tools and the same accessibility labels as on iOS.
+- **A fresh install works.** The plugin installed from the public marketplace, and `/pr-test-kit:init` on a new Flutter app passed. Its rough edges were fixed in PR #2.
 
 ## CLI layout
 
@@ -50,20 +54,19 @@ Where the kit stands, for whoever works on it next. Last updated 26 Dec 2026.
 - **Paths not run yet on the sample app:**
   - a physical iPhone over the LAN (the `{host}` rewrite);
   - an Android phone;
-  - the Android emulator (creating the AVD, `adb reverse`);
   - `install: {upgrade_from: main}`;
   - `set_flag`;
   - `login.file: none`;
   - `--erase`;
   - `restart_if_status_matches`;
   - a custom `worktree.create`.
+- **One emulator.** The config describes one emulator and `limits.emulators` defaults to 1, so a plan with two accounts on Android runs on one emulator: sign out and sign in as the second account between steps.
 - **One nesting variable per tool.** The heavy lock's nesting variable is `TEST_ENV_HEAVY_LOCK`. If another tool shares the same lock folder under a different variable, and one runs inside the other, the inner one waits until it times out. A config key such as `locks.nesting_env` would fix it.
 - **macOS only**, because it uses `xcrun simctl`.
 - **`cli.dart` could be split** into smaller files. It doesn't need to be for correctness.
 
 ## Next steps
 
-1. Let an agent run a sample PR's test plan with the `pr-test-run` skill. The plugin brings mobile-mcp (`plugin/.mcp.json`); restart the session after installing it.
-2. Install the plugin with `/plugin marketplace add LWitteman96/flutter-pr-test-kit` and run `/pr-test-kit:init` on a fresh project, instead of applying the templates by hand.
-3. Write a sample PR that uses the Android emulator and a `set_flag`, to run the paths above.
-4. Write unit tests for the setup flow.
+1. Write a sample PR that uses a `set_flag` and `install: {upgrade_from: main}`, to run more of the paths above.
+2. Try a physical iPhone and an Android phone.
+3. Write unit tests for the setup flow.
